@@ -83,6 +83,23 @@ sound_is_actual() {
     esac
 }
 
+# The display name Android shows for one channel. dumpsys prints it unquoted
+# (mName=Sarah, mDescription=...), and an absent description is the token
+# "hasDescription" being missing entirely, so anchor on the next field.
+channel_name() {
+    adb_ shell "dumpsys notification --noredact" 2>/dev/null | tr -d '\r' \
+        | grep -F "NotificationChannel{mId='$1'" | grep -v "mDeleted=true" | head -1 \
+        | grep -oE "mName=[^,]*, mDescription=" | head -1 \
+        | sed -E "s/^mName=//; s/, mDescription=$//"
+}
+
+# The sound Android plays for one channel.
+channel_sound() {
+    adb_ shell "dumpsys notification --noredact" 2>/dev/null | tr -d '\r' \
+        | grep -F "NotificationChannel{mId='$1'" | grep -v "mDeleted=true" | head -1 \
+        | grep -oE "mSound=[^,]*" | head -1 | cut -d= -f2-
+}
+
 send_wait() {
     local num="$1" body="$2" try
     for try in 1 2 3; do

@@ -231,6 +231,53 @@ PY
     return 1
 }
 
+# Same, without the script hook: what the app opens at on its own, i.e. the zoom
+# this conversation was last left at.
+open_chat_plain() {
+    local addr="${1:-$NUM}"
+    adb_ shell am force-stop "$PKG" >/dev/null 2>&1; sleep 1
+    adb_ shell am start -n "$ACT" --es open_conversation_address "$addr" >/dev/null 2>&1
+    sleep 6
+    dump_ui
+}
+
+# Double-tap on an empty patch of the list: adb cannot inject multi-touch, and the
+# two taps have to be further apart than the platform's 40 ms double-tap floor. A
+# bubble's own tap handler swallows the gesture, so candidates are tried from just
+# below the message down to the input bar until the zoom actually changes.
+zoom_percent() {
+    python3 - "$TMP/ui.xml" <<'PY'
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+m = re.search(r'text="([0-9]+)%"', xml)
+print(m.group(1) if m else "100")
+PY
+}
+
+double_tap_empty() {
+    local y before after
+    for y in $(python3 - "$TMP/ui.xml" "$MARK" <<'PY'
+import re, sys
+xml, needle = open(sys.argv[1], encoding='utf-8', errors='replace').read(), sys.argv[2]
+bottom = 0
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+    if needle in m.group(1):
+        bottom = max(bottom, int(m.group(5)))
+for y in (bottom + 300, bottom + 500, 1750, 1950):
+    if 320 <= y <= 2050:
+        print(y)
+PY
+    ); do
+        before=$(zoom_percent)
+        adb_ shell "input tap 540 $y; sleep 0.09; input tap 540 $y" >/dev/null 2>&1
+        sleep 2
+        dump_ui
+        after=$(zoom_percent)
+        [ "$before" != "$after" ] && return 0
+    done
+    return 1
+}
+
 info "Open at 1.0x"
 open_chat 1.0
 H1=$(text_height)
