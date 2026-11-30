@@ -273,7 +273,7 @@ sleep 2
     && pass "the seeded chat has no channel after a launch" \
     || fail "the launch created a channel for a chat nobody asked about"
 
-info "The chat details screen offers the opt-in"
+info "The chat details screen has one notification control"
 open_chat "$FROM"
 sleep 2
 open_details || true
