@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Regression for #236 (send half): outgoing MMS must build a real m_SendReq PDU,
+# Regression for the :mms send path: outgoing MMS must build a real m_SendReq PDU,
 # persist it to the provider outbox and hand the composed PDU to the framework.
-# Before the fix the picked media URI was passed straight to
-# sendMultimediaMessage, so no PDU was ever created and nothing was transmitted.
+# Before the migration the app used a vendored MmsComposer; after it SmsSupport
+# calls MmsSender, which reads the attachment and hands it to the :mms stack.
 # The emulator has no MMSC, so the send is expected to end in Failed; what is
 # asserted is the PDU/outbox/callback plumbing.
 source "$(dirname "$0")/env.sh"
