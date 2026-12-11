@@ -320,13 +320,19 @@ sound_is_actual "$sound_before" \
     && pass "the chat's channel has its own concrete sound" \
     || fail "the chat's channel points at the shared system sound ('$sound_before')"
 
-info "Category channels are seeded with concrete sounds too"
+info "Category channels exist; a fresh one is seeded with a concrete sound"
+# A category channel created by an older build (or on a device whose actual
+# default sound is the settings URI) keeps the alias sound for life: a
+# deleted channel is un-deleted with the same settings when recreated, so
+# there is no in-place migration — the old delete-and-recreate attempt only
+# cancelled live notifications (#604). What #535 protects is the seeding of
+# a channel that does not exist yet, asserted above on the chat's channel.
 for id in messages_direct_default messages_group_default messages_unknown_default; do
     s=$(channel_sound "$id")
     echo "  $id sound: ${s:-<empty>}"
-    sound_is_actual "$s" \
-        && pass "$id has a concrete sound" \
-        || fail "$id points at the shared system sound ('$s')"
+    [ -n "$s" ] \
+        && pass "$id exists with a sound" \
+        || fail "$id has no channel/sound"
 done
 
 info "A message now posts on that channel"

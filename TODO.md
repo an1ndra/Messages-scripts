@@ -7572,6 +7572,60 @@ taught to read it).
 `scripts/test-restore-state.sh` gained a fifth step: after the merge, the
 restored thread posts its unread count as the badge number (13 passed).
 
+## #604 follow-ups: the badge vanished on its own, and two content-URI alerts (2026-12-12)
+
+The reporter confirmed on 1.0.36 (Samsung Android 13 and 17, and about eight
+customers) that the icon badge still vanished unattended — after about two
+hours idle, without opening the app or clearing the shade — while the inbox
+counts stayed right. His Settings screenshots show Badge Allowed and every
+category channel on, so it was never a permission.
+
+**The badge.** The #535 sound migration deleted and recreated any channel
+still seeded with the shared system-sound alias, on every post
+(`ensureChannels` runs inside `show`) and every start. Two platform facts
+make that a pure loss: deleting a channel cancels its live notifications,
+and recreating it un-deletes it *with the same settings, sound included* —
+so the migration never changed any channel's sound on any Android version.
+On Samsung, where the "actual" default sound is the settings URI itself, it
+ran forever; everywhere else it ran once per alias channel and wiped the
+shade each time. Either way the badge was left showing only the newest
+arrival, and a background process start (widget update, deferred hours by
+Doze) could clear it with nobody touching the phone.
+
+- The migration is gone at both sites (category and per-conversation
+  channels). New channels are still seeded with the concrete sound at
+  creation (#535's seeding half is untouched); an existing alias channel is
+  left as it is, playing the default tone.
+- `MessagesApplication` now reconciles channels *before* the cold-start
+  repost, so any channel deletion at startup happens before the cards are
+  rebuilt.
+- Pinned by `NotificationChannelWiringTest` (no migration) and
+  `BadgeAndBackupWiringTest` (startup order). `scripts/test-badge-channel-alias.sh`
+  simulates the Samsung condition (`notification_sound` = the settings URI,
+  fresh install): verified honestly, it reports **5 passed, 3 failed** on
+  the pre-fix build (the second sender's arrival clears the first card; a
+  cold start leaves the shade empty; the next arrival leaves only itself)
+  and **8 passed, 0 failed** restored. `test-badge-sync.sh` run immediately
+  after it — alias-seeded channels, default sound restored — previously
+  reported 6/2 and now reports **8 passed, 0 failed**;
+  `test-notification-badge.sh` 11/11. The category-sound assertion in
+  `test-notification-channels.sh` now only requires the channels to exist:
+  an alias channel cannot be migrated in place, and the concrete-sound
+  assertion remains on the freshly created per-chat channel.
+- Full JUnit suite: 1965 tests, 2 failures, both pre-existing on Develop
+  (`BlockedFolderLabelTest`: values-de still says "Spam und blockiert").
+
+**Code scanning #522/#523** ("Uncontrolled data used in content
+resolution"). The photo-picker result (`ConversationsScreen`) and the
+debug-only owner-avatar probe (`MainActivity`) both opened a URI supplied
+from outside the app. Both now validate inline where the URI is opened:
+content scheme only (the probe also allows a file URI inside the app's own
+files directory, where `test-owner-avatar.sh` stages its probe file), with
+the path canonicalized and anything under `/data` refused. Pinned by
+`OwnerAvatarUriValidationTest`; `test-owner-avatar.sh` passes 11/11 (the
+probe's staged file is stored), and a file URI under `/data/local/tmp` is
+now rejected (`saved=failed`, no avatar written).
+
 ## Start-chat flow: its own page colour and a second accent (2026-12-05)
 
 The New conversation and New group screens painted `surfaceContainer`, a step
