@@ -7688,3 +7688,33 @@ Verified honestly: with the old style restored and the APK reinstalled,
 `test-avatar-initials.sh` reports **7 passed, 4 failed** (ink at 19.94dp on a
 14.88dp centre, and 19.41dp on 11.16dp); restored, **11 passed, 0 failed**
 (14.85 vs 14.88, 10.87 vs 11.16).
+## Contact-name lock ANR fix (#640) (2026-12-14)
+
+Reporter's ANR traces (6 input/broadcast ANRs in ~26 h, plus 8 "excessive
+binder traffic while cached" kills) all show the main thread blocked entering
+`ContactNameCache.getOrResolve`, whose `@Synchronized` method ran the Contacts
+provider lookup inside the monitor. The background `refreshContactNames`
+batch (started on every resume past the 5-minute gate, exactly when the cache
+TTL has also expired) held that lock across hundreds of sequential provider
+queries; the chat screen's sender-name resolution and one `SMS_DELIVER`
+broadcast queued behind it past their timeouts.
+
+- `ContactNameCache`: resolve outside the lock (map read/put under a short
+  synchronized section), generation counter so a resolve started before
+  `invalidate()` cannot resurrect its entry.
+- `ContactLookup.index()`: same treatment - the whole phone-table build now
+  runs outside `indexLock`, generation-guarded swap.
+- `Repository.refreshContactNames`: single-flight with a pending re-run (a
+  rename landing mid-batch is not lost), aborts when the app is no longer in
+  the foreground (the cached-binder kills), and the enterprise directory list
+  is cached instead of queried on every cache miss.
+- Tests: `ContactNameCacheTest` gains two concurrency tests (both timed out
+  at 5 s pre-fix, pass in 0.002 s post-fix); `ContactPhotoResolveTest` anchor
+  updated for the new guarded assignment in `index()`.
+  `scripts/test-contact-lock-anr.sh` SIGSTOPs the Contacts provider, opens a
+  seeded group chat and asserts on the main thread's debuggerd stack:
+  broken code 6 passed / 1 failed (`art::Monitor::MonitorEnter` under
+  `ContactNameCache.getOrResolve`), fixed 7 passed / 0 failed (main in its
+  own binder query). `scripts/test-contact-name-refresh.sh` still passes 3/3.
+- Full unit suite: 1980 tests, 2 pre-existing `BlockedFolderLabelTest`
+  failures (values-de title expectation) unrelated to this change.
