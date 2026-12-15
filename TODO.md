@@ -1,5 +1,45 @@
 # TODO
 
+## M3 Expressive components: motion scheme, emphasized type, floating selection toolbar (2026-12-16)
+
+Branch `feat/m3-expressive-components` (app worktree `.worktrees/m3-expressive`, based on
+`origin/Develop`). The theme was already expressive (`MaterialExpressiveTheme` +
+`MotionScheme.expressive()`/`standard()`); this wires the components the music
+apps (ViVi, PixelMusic) use onto it:
+
+- The published typography now carries all 15 emphasized roles (one weight step
+  up, app font and the accessibility bold step applied), and the start-chat
+  label, selected tab and empty-state titles use them.
+- Start-chat morph and conversation-row placement animate on
+  `MaterialTheme.motionScheme` specs instead of hand-rolled springs (reduce
+  motion still snaps via `LocalReduceMotion`).
+- Message selection is a `HorizontalFloatingToolbar` docked in the bottom bar
+  in place of the composer: Close + count + Copy/Forward/Star/Delete/More, same
+  callbacks and overflow menu as the old selection `TopAppBar`. The selected
+  bubbles and all selection logic are unchanged.
+- Trash/Spam tabs are connected `ToggleButton`s (`ButtonGroupDefaults`
+  connected shapes) instead of the hand-rolled `ConnectedTab` surfaces; the
+  custom corner-radius helper and its test are deleted.
+- Empty starred/search states get a `MaterialShapes.Cookie9Sided` hero tile.
+- The location dialog's locating spinner is the morphing `LoadingIndicator`.
+- Shape tokens already existed on Develop (`MessagesShapes`), so no shape
+  scheme change was needed.
+
+Tests: `ExpressiveComponentsTest` (JUnit; full suite 2186 tests green) and
+`scripts/test-m3-expressive.sh` on emulator-5558 — 14 passed, 0 failed: the
+script's pre-existing tab-row section (selected semantics on the toggle tabs)
+plus the floating-toolbar section (toolbar docked in the lower half at
+y=2054/2340, composer swaps out and back). Its Settings entry label is now
+resolved as the current "Blocked" string; the old "Spam & Blocked" text was
+already stale on Develop. The existing `scripts/test-message-selection.sh`
+still passes 19/19 against the floating toolbar. `scripts/test-trash.sh`
+fails steps 1/3/4 (swipe sensitivity, Undo not found) identically on the
+unmodified Develop APK reinstalled for comparison — pre-existing on this
+AVD, not this change.
+
+Landed directly on Messages-scripts `Develop` with this entry, ahead of the
+app branch's gitlink bump, so the superproject merge resolves.
+
 ## #641: the download notice never ended when the transfer never reported (2026-12-08)
 
 Reported on 1.0.34 from F-Droid: "Downloading message" notices kept appearing and
