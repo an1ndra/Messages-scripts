@@ -7765,3 +7765,41 @@ broadcast queued behind it past their timeouts.
   own binder query). `scripts/test-contact-name-refresh.sh` still passes 3/3.
 - Full unit suite: 1980 tests, 2 pre-existing `BlockedFolderLabelTest`
   failures (values-de title expectation) unrelated to this change.
+## #666 EUC-KR MMS/LMS text read as ISO-8859-1 (2026-12-15)
+
+Reporter (ko_KR, SKT): Korean MMS/LMS arrives garbled — EUC-KR bytes read one
+byte per char through Latin-1. The #652 repair covers UTF-8-bytes-as-Latin-1
+only, and EUC-KR bytes fail strict UTF-8, so they were returned untouched.
+
+- `MmsSupport.decodeText`: add WAP charset 38 -> EUC-KR and 18 -> EUC-JP
+  (AOSP `CharacterSets` values). Unknown charsets threw, which skipped the
+  whole MMS on the provider `_data` path. Follow-up audit completed the
+  well-known table (ISO-8859-2..9, ISO-2022-KR/JP/JP-2, GBK, GB18030,
+  GB2312, Big5-HKSCS) — declared charsets decode by definition, so no
+  false-positive risk; HZ-GB-2312 and ISO-2022-CN(-EXT) stay unsupported
+  (obsolete in MMS, and ISO-2022-CN bytes could not be verified). The
+  heuristic `Mojibake` repair grew the same way, locale-gated because the
+  CJK encodings decode validly into each other: ko -> EUC-KR (#666),
+  ja -> Shift_JIS/EUC-JP, zh -> GB2312/GBK (Hans) or Big5 first (Hant,
+  detected by script or TW/HK/MO country, since legacy locales report an
+  empty script). Proof stays two syllables of the expected script. A
+  third one-shot flag (`cjkRepairDone`) re-runs the stored-row pass.
+  Japanese/Chinese device scripts are not possible on the en-US test
+  emulator (the repair keys off device language), so those paths are
+  unit-tested with `Locale.setDefault` instead.
+- `Mojibake.repair`: when strict UTF-8 fails, retry strict EUC-KR and accept
+  only with at least two Hangul syllables — a Western accented letter pairs
+  into at most one plausible syllable, so clean Western text stays untouched.
+  Idempotent (repaired Hangul is above U+00FF and short-circuits).
+- `SettingsStore.eucKrRepairDone`: second one-shot flag beside
+  `mojibakeRepairDone`; `repairInboundMojibakeBlocking` runs until both are
+  set, so installs that already ran the #652 pass still heal stored rows.
+  MMS rows also self-heal through the provider re-scan body refresh.
+- Tests: `MojibakeTest.readsKoreanAgain` /
+  `leavesASingleSyllableReadingAlone`, `MmsSupportTest.decodesKoreanAndJapaneseTextParts`
+  / `readsAMangledKoreanCaptionAgain` — all three Korean tests fail pre-fix.
+  `scripts/test-mms-euckr.sh` seeds a mangled EUC-KR provider text part
+  (chset 38) plus a Western guard row: broken build 2 passed / 4 failed,
+  fixed build 6 passed / 0 failed on emulator-5556. `test-mms-import.sh`
+  still passes 5/0. Full unit suite: 1994 tests, only the pre-existing
+  `BlockedFolderLabelTest` pair fails.
