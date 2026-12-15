@@ -142,6 +142,46 @@ else
     ok "the '$EMOJI' button is gone while MMS stays off"
 fi
 
+echo "=== The draft fills the empty leading slot ==="
+read -r FIELD_X FIELD_X2 PILL_X PILL_X2 < <(python3 - "$TMP/ui.decoded.xml" <<'PY'
+import re, sys
+
+s = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+root = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", s)
+if not root:
+    sys.exit(1)
+height = int(root.group(4))
+candidates = []
+for tag in re.findall(r"<node[^>]*>", s):
+    bounds = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
+    if not bounds:
+        continue
+    x1, y1, x2, y2 = map(int, bounds.groups())
+    if y2 >= height or y1 < height * 0.85 or x2 - x1 <= 600 or y2 - y1 <= 80:
+        continue
+    candidates.append((x1, x2))
+if len(candidates) < 2:
+    sys.exit(1)
+candidates.sort(key=lambda bounds: bounds[1] - bounds[0], reverse=True)
+field, pill = candidates[-1], candidates[0]
+print(field[0], field[1], pill[0], pill[1])
+PY
+)
+if [ -n "$FIELD_X" ]; then
+    LEFT=$((FIELD_X - PILL_X))
+    RIGHT=$((PILL_X2 - FIELD_X2))
+else
+    LEFT="?"
+    RIGHT="?"
+fi
+if [ -n "$FIELD_X" ] && [ "$LEFT" -ge 60 ] && [ "$LEFT" -le 90 ] && \
+   [ "$RIGHT" -ge 60 ] && [ "$RIGHT" -le 90 ] && \
+   [ "$((LEFT - RIGHT))" -ge -15 ] && [ "$((LEFT - RIGHT))" -le 15 ]; then
+    ok "the draft starts past both pill round edges (${LEFT}px vs ${RIGHT}px)"
+else
+    bad "the draft insets are wrong (left=${LEFT:-?}px right=${RIGHT:-?}px)"
+fi
+
 echo
 echo "  PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ] && echo "=== OK ===" || echo "=== FAILED ==="

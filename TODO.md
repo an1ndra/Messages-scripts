@@ -62,6 +62,53 @@ fix reverted and the APK reinstalled, the script reports **5 passed, 2 failed**
 ("the swipe is not recorded", "a late completion brought the dismissed notice
 back"); restored, **7 passed, 0 failed**.
 
+## #646 SMS segment count in the composer (2026-12-15)
+
+The composer shows "<remaining> · <segments>" above the pill, aligned with
+its left edge: it appears at ten or fewer units left in the current segment
+and stays past one segment, and it is hidden for group threads and
+attachment drafts, where the text leaves as MMS. The counts come from the
+encoding — `SmsSegments` mirrors the `SmsManager.divideMessage` split the
+send path already uses (GSM 7-bit 160/153, extension characters costing two
+septets, otherwise UCS-2 70/67) — but showing the count is scoped to the
+provider-and-country it was asked for: the selected SIM must report PLMN
+23415 in GB (the reporter's Vodafone UK/Lebara SIM). The same brand in
+another country is a different product, so both halves must match.
+
+- JUnit: `SmsSegmentsTest` (boundaries, extension characters, the UCS-2
+  push, visibility, the provider-and-country scope, composer wiring) and
+  `TranslationParityTest` over the new string `chat_segment_count_desc`,
+  added to all 13 locales.
+- `scripts/test-sms-segment-count.sh` 10/0 on emulator-5556, using the fake
+  dual SIMs: nothing for T-Mobile US (310260/us) at 155/160, then on the
+  Vodafone UK SIM (23415/gb) nothing at an empty draft or 100/160, `10 · 1`
+  at 150, `5 · 1` with its spoken description at 155 above the pill,
+  `148 · 2` at 165, hidden again once cleared. Red on the unscoped build
+  (9/1, the US SIM wrongly showed `5 · 1`) and on the inside-pill placement
+  (9/1, count bottom below the field top).
+
+## #651 The draft fills the empty emoji slot, actually landed (2026-12-15)
+
+The 2026-11-29 entry below described this fix, its JUnit test and its
+script, but only the script commit landed, so #651 was reported against
+builds still reserving the 48dp slot. Re-applied with the geometry the
+maintainer marked on a screenshot: the slot is composed only when the
+attach or emoji button is present, and with both gone a 28dp spacer — the
+pill's corner radius — starts the draft just past the round edge.
+
+- JUnit: `MmsDisabledComposerTest.theDraftTakesTheEmptyEmojiSlotWhenBothButtonsAreGone`.
+  Full `:app:testDebugUnitTest`: 1989 tests, 2 failures, both pre-existing
+  on this branch (the values-de blocked-folder title; its fix `05e91ebe`
+  is on Develop and not yet merged here).
+- `scripts/test-emoji-setting-with-mms-off.sh` red on the pre-fix build
+  (6 passed / 1 failed, left inset 126px) and again at the earlier 12dp
+  geometry (32px), green after (7/0, 74px left vs 21px right) on
+  emulator-5556. `test-composer-dot.sh` 4/0 and
+  `test-composer-swap.sh` 13/0. `test-composer-and-appearance.sh` fails
+  2/4 identically with and without this change (record-mode circle on a
+  microphone AVD, and the avatar-colours row it looks for no longer
+  exists), so it is stale rather than a regression.
+
 ## The Call icon moved when the Contact label appeared (2026-12-07)
 
 Reported: on the conversation-details page the Call icon slid left the moment
