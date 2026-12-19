@@ -40,6 +40,26 @@ AVD, not this change.
 Landed directly on Messages-scripts `Develop` with this entry, ahead of the
 app branch's gitlink bump, so the superproject merge resolves.
 
+## #672 Read, restore and allow-sender for keyword-blocked messages (2026-12-19)
+
+The Spam & blocked → Messages tab listed blocked rows that were not tappable,
+and its Undo control was disabled while the keyword that caught the message
+was still on the block list.
+
+- Tapping a blocked message opens a read-only preview with the full body and
+  timestamp, plus Restore, Close and Allow sender.
+- Restore is always enabled and clears the blocked marker even if a keyword
+  still matches, so the message returns to its conversation.
+- Allow sender adds the sender to a persistent keyword allowlist
+  (`keyword_allowed_senders`), skips keyword blocking for that sender in the
+  SMS/MMS inbound paths, and restores the current message. Allowed senders are
+  listed in the Blocked keywords dialog with a remove control.
+- Tests: `KeywordFilterTest.allowedSenderBypassesKeywordBlock` /
+  `senderAllowlistMatchesSpellingsAndAlphanumericIds`; JUnit and
+  TranslationParityTest green. `scripts/test-spam-blocked-actions.sh` was red
+  on the pre-fix APK (4 failed: preview, body, Restore, Allow sender) and is 6/0 on
+  the fixed build; the emulator fixture is seeded directly in the app DB.
+
 ## #670 Windows-1252 mojibake in MMS captions (2026-12-19)
 
 A Polish MMS caption arrived as UTF-8 bytes read through Windows-1252: `ł`
@@ -60,6 +80,7 @@ would sit in a Latin-1 read.
 - Regression: `scripts/test-mms-polish.sh` (not runnable on the current
   minimal Android 11 AVD, which has no telephony provider database).
 
+## #641: the download notice never ended when the transfer never reported (2026-12-08)
 
 Reported on 1.0.34 from F-Droid: "Downloading message" notices kept appearing and
 18 of them were stacked in the shade, none dismissable. The diagnostics pasted in
