@@ -40,7 +40,26 @@ AVD, not this change.
 Landed directly on Messages-scripts `Develop` with this entry, ahead of the
 app branch's gitlink bump, so the superproject merge resolves.
 
-## #641: the download notice never ended when the transfer never reported (2026-12-08)
+## #670 Windows-1252 mojibake in MMS captions (2026-12-19)
+
+A Polish MMS caption arrived as UTF-8 bytes read through Windows-1252: `ł`
+became `Å‚`, `ą` `Ä…`, `ć` `Ä‡`. `Mojibake.repair` returned early for any
+body with a character above U+00FF, which includes the cp1252 punctuation
+replacements (`‚`, `…`, `„`, `‡`, `™`, `€`) that stand where the C1 controls
+would sit in a Latin-1 read.
+
+- `Mojibake.repairWindows1252` maps the cp1252 extra characters back to
+  their 0x80..0x9F bytes, decodes strict UTF-8, and accepts only bodies with
+  at least one cp1252 replacement, no controls, and no non-Latin letters.
+  Clean Polish (`ł`, `ż`) is not cp1252-encodable; clean Western punctuation
+  is not valid UTF-8.
+- New one-shot `cp1252RepairDone` runs the stored-row rewrite once on
+  installs that already set the earlier repair flags.
+- Tests: `MojibakeTest.readsWindows1252MojibakeAgain` /
+  `leavesCleanWindows1252PunctuationAlone`, `MmsSupportTest.readsAMangledPolishCaptionAgain`.
+- Regression: `scripts/test-mms-polish.sh` (not runnable on the current
+  minimal Android 11 AVD, which has no telephony provider database).
+
 
 Reported on 1.0.34 from F-Droid: "Downloading message" notices kept appearing and
 18 of them were stacked in the shade, none dismissable. The diagnostics pasted in
