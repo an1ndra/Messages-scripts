@@ -1,5 +1,38 @@
 # TODO
 
+## #676: per-conversation notification vibration patterns (2026-12-22)
+
+A chat's Notification profile already creates a per-chat notification channel,
+but Android's channel settings only let the user turn vibration on or off, not
+choose a pattern. The issue asks for in-app per-contact vibration patterns,
+with presets and an advanced custom pattern.
+
+- `VibrationPattern` stores a validated even list of millisecond durations
+  (off/on pairs, up to 20 entries, 0–5000 ms each) as a comma-separated string;
+  blank means Android's system default. Built-in presets: Short, Double tap,
+  Long pulse, Heartbeat.
+- `conversation_notifications` gained a `vibration_pattern` column (schema v36,
+  restored from newer backups with old backups tolerated).
+- When a chat's Notification profile is on, Contact details shows a **Vibration
+  pattern** row with the current choice. Tapping opens a picker with the presets
+  and **Custom** with an editable `0, 100, 100, 100` style field and validation.
+- The channel is seeded with the pattern via `NotificationChannel.vibrationPattern`
+  when created. Because Android does not change a channel's vibration after
+  creation, a custom pattern uses a `_vpshort` / `_vpdouble` / `_vplong` /
+  `_vpheart` / `_vpc<hash>` channel-id suffix; pattern changes create the new
+  channel, carry the old user-owned sound/importance/badge/visibility tuning
+  over, then remove the old channel. Default pattern keeps the stable base id.
+- Poster, send-failure notice and the channel settings shortcut all resolve the
+  suffixed channel id from the stored pattern.
+- Added the 9 new contact vibration strings to all 14 locales and the VIBRATE
+  permission.
+
+Tests: `VibrationPatternTest`, updated `NotificationChannelWiringTest`, and
+`scripts/test-676-vibration-pattern.sh`. Verified in apksim (headless): the row
+appears only with Notification profile on, Double tap stores `0,80,100,80` and
+moves the channel to `messages_convo_1_vpdouble`, and a custom
+`0, 120, 60, 120` stores `0,120,60,120` and creates `messages_convo_1_vpc9eba4b76`.
+
 ## #683: mark a conversation unread/read from the long-press sheet (2026-12-22)
 
 The long-press action sheet on a conversation had no way to flip read state,
