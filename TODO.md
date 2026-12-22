@@ -1,5 +1,22 @@
 # TODO
 
+## #683: mark a conversation unread/read from the long-press sheet (2026-12-22)
+
+The long-press action sheet on a conversation had no way to flip read state,
+so a chat read by accident could not be put back in the inbox's unread pile
+without configuring a swipe action.
+
+- Both the redesigned and legacy conversation list sheets now show
+  **Mark unread** for a read conversation and **Mark read** for an unread
+  one, with the matching `MarkEmailUnread` / `MarkEmailRead` icon and the
+  existing undo snackbar.
+- The swipe action's icon for `MARK_READ_UNREAD` now matches what the swipe
+  does: unread rows show Mark-as-read, read rows show Mark-as-unread.
+- Added `sheet_mark_read` / `sheet_mark_unread` to `strings_components.xml` in
+  all 14 locales.
+
+Tests: `MarkUnreadSheetTest` and `scripts/test-683-mark-unread.sh`.
+
 ## #664: chat bubbles stack from the bottom and empty lists say so (2026-12-22)
 
 A #664 suggestion compared two things with Google Messages: a short chat's
