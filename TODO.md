@@ -1,5 +1,19 @@
 # TODO
 
+## Empty-inbox illustration flashed for a moment on every launch (2026-12-22)
+
+After #664 added the empty-list prompt, a launch with saved conversations
+flashed the illustration for about half a second before the chat rows arrived.
+The conversations flow starts on an empty list while Room prepares its first
+emission, and `loaded` treated that placeholder as a real empty inbox.
+
+- `InboxLoadState.loaded` now requires the first conversations emission before
+  leaving the skeleton; the flow is collected with a nullable initial value in
+  both the redesigned and legacy lists.
+- Added `InboxLoad` / `InboxEmpty` debug markers so the regression script can
+  prove a launch with chats never draws the empty state.
+- Tests: `InboxLoadStateTest` and `scripts/test-empty-state-flash.sh`.
+
 ## #676: per-conversation notification vibration patterns (2026-12-22)
 
 A chat's Notification profile already creates a per-chat notification channel,
