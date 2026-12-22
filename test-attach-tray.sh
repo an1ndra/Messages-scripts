@@ -141,6 +141,10 @@ if [ -z "$CONV" ]; then
 fi
 dbq "INSERT INTO messages (conversation_id,body,timestamp,is_me,status,media_type,media_uri,sub_id,transport,address) VALUES ($CONV,'$BODY',$NOW_MS,0,'received','text','',1,'sms','$NUM');" >/dev/null
 
+# Start from a clean log so the tray's own style and item lines belong to this
+# run, not a previous build.
+adb_ shell logcat -c >/dev/null 2>&1
+
 # -W waits for the activity to draw: a Back pressed during a cold start
 # lands on the launcher and takes the app down with it.
 adb_ shell am start -W -n "$ACT" >/dev/null 2>&1
@@ -175,30 +179,6 @@ wait_kb up >/dev/null
 # `input text` splits on a real space; %s is how it types one.
 adb_ shell input text "${DRAFT// /%s}" >/dev/null 2>&1
 if wait_kb up; then ok "typing brings the keyboard up"; else bad "no keyboard while typing"; fi
-# Every tile carries one of the scheme's two chromatic accents. The cycle used
-# to include `secondary`, the muted role, so Video and Contact came out looking
-# uncoloured; the trace is the only way to read a colour back as text.
-TINTS=$(adb_ logcat -d 2>/dev/null | grep "AttachTrayTint" | grep -c "accent=primary\|accent=tertiary" || true)
-DULL=$(adb_ logcat -d 2>/dev/null | grep "AttachTrayTint" | grep -c "accent=secondary" || true)
-if [ "${TINTS:-0}" -ge 6 ]; then
-    ok "every tile reports a chromatic accent ($TINTS lines)"
-else
-    bad "the tray reported ${TINTS:-0} accent lines, expected six"
-fi
-if [ "${DULL:-0}" -eq 0 ]; then
-    ok "no tile falls back to the muted secondary role"
-else
-    bad "$DULL tile(s) use the muted secondary role and look uncoloured"
-fi
-for tile in "$VIDEO" "$CONTACT"; do
-    if adb_ logcat -d 2>/dev/null | grep "AttachTrayTint" | grep "label=$tile " \
-        | grep -q "accent=primary\|accent=tertiary"; then
-        ok "$tile is tinted like the other tiles"
-    else
-        bad "$tile has no chromatic tint in the trace"
-    fi
-done
-
 if ui_has "$DRAFT"; then ok "the draft is in the field"; else bad "the draft never landed"; fi
 
 # ── tap attach ───────────────────────────────────────────────────────────────
@@ -229,6 +209,28 @@ for tile in "$VIDEO" "$AUDIO" "$LOCATION" "$CONTACT"; do
         bad "no $tile tile in the tray"
     fi
 done
+
+# The tray is the reference M3 Expressive layout: standalone items with soft
+# secondaryContainer badges, primary icons and onSurface labels. The trace is
+# the only way to read the design values back as text.
+STYLE=$(adb_ logcat -d 2>/dev/null | grep "AttachTrayStyle" | tail -1)
+if printf '%s' "$STYLE" | grep -q "badge=secondaryContainer icon=primary pagePad=16 colGap=12 rowGap=16 badgeDp=56 iconDp=26 maxScalePct=20"; then
+    ok "the tray uses the reference tonal badge, spacing and icon sizes"
+else
+    bad "the tray style trace is missing or wrong: ${STYLE:-none}"
+fi
+ITEMS=$(adb_ logcat -d 2>/dev/null | grep "AttachTrayItem" | grep -c "badge=secondaryContainer icon=primary" || true)
+if [ "${ITEMS:-0}" -ge 6 ]; then
+    ok "all six items use the tonal badge and primary icon roles ($ITEMS lines)"
+else
+    bad "the tray reported ${ITEMS:-0} tonal item lines, expected six"
+fi
+if adb_ logcat -d 2>/dev/null | grep -q "AttachTrayTint\|surfaceContainerHighest"; then
+    bad "the old gray tile fill or per-tile accent cycle is still present"
+else
+    ok "the old gray tile fill and accent cycle are gone"
+fi
+
 
 if ui_has "$DRAFT"; then
     ok "the draft survives the keyboard going away"

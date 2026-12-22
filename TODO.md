@@ -1,5 +1,21 @@
 # TODO
 
+## Attachment tray: tonal icon badges like the M3 Expressive reference (2026-12-23)
+
+The attach tray's six gray cards are replaced by standalone tonal icon badges
+with labels underneath, matching the reference design:
+
+- 3x2 grid; 56dp rounded-square badges (18dp radius) in `secondaryContainer`
+  with 26dp `primary` icons, 8dp badge-label gap, `labelLarge` onSurface labels.
+- 16dp page margins, 12dp column gaps, 16dp row gaps; when the keyboard slot
+  is taller than the natural grid, badges, icons and badge corners scale up
+  proportionally with the extra height, capped at 20% (56dp -> 67.2dp badge,
+  26dp -> 31.2dp icon).
+- `AttachTrayMetrics`/`AttachTrayMaterialTest`/`AttachTrayMetricsTest` updated;
+  the old per-tile primary/tertiary accent cycle and its test are removed.
+- `scripts/test-attach-tray.sh` checks the new `AttachTrayStyle` and
+  `AttachTrayItem` traces, including six tonal items and no legacy gray fill.
+
 ## #691: blocked alphanumeric senders showed as blank rows (2026-12-23)
 
 Blocked entries whose address is an English name or alphanumeric sender ID
