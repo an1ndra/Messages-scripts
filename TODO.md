@@ -1,5 +1,19 @@
 # TODO
 
+## #691: blocked alphanumeric senders showed as blank rows (2026-12-23)
+
+Blocked entries whose address is an English name or alphanumeric sender ID
+("Digikala", "X1 INFO") rendered blank or digit-only in Inbox settings →
+Number blocking. `formatPhoneNumber()` treated every value with fewer than
+seven digits as a short code and kept only its digits, which stripped names
+to an empty string.
+
+- `formatPhoneNumber()` now returns values containing letters unchanged,
+  wrapped in LTR isolates, before the short-code digit filter. Phone numbers,
+  short codes and dial strings keep their existing formatting.
+- Tests: `ForwardNumberDisplayTest.alphanumericSenderIdsAreKeptWhole` and
+  `scripts/test-blocked-numbers-alphanumeric.sh`.
+
 ## Contact details: show the 1:1 person in the participant card (2026-12-22)
 
 The participant card used to list members only for groups; a 1:1 showed just
