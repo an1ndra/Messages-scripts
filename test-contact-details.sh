@@ -85,8 +85,8 @@ else
     fail 'details screen hides the phone number for a saved contact'
 fi
 
-# The participant row only repeated what is already above it, so it is
-# commented out. The "N other person" count and Add people must remain.
+# The participant card lists the person even for a 1:1 (like Google Messages),
+# so the saved contact name appears in the header and again in the member row.
 if grep -qE 'text="(1 other person|[0-9]+ other people)"' "$TMP/ui.xml"; then
     pass 'participant count row still shown'
 else
@@ -96,6 +96,12 @@ if grep -q 'text="Add people"' "$TMP/ui.xml"; then
     pass 'Add people affordance still shown'
 else
     fail 'Add people affordance disappeared'
+fi
+NAME_ROWS=$(grep -oE 'text="[^"]*Sarah[^"]*"' "$TMP/ui.xml" | wc -l | tr -d ' ')
+if [ "${NAME_ROWS:-0}" -ge 2 ]; then
+    pass 'participant card lists the person for a 1:1'
+else
+    fail 'participant card does not list the person for a 1:1'
 fi
 
 # $NAME is seeded into Contacts, so the second action button must offer to open

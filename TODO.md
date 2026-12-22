@@ -1,5 +1,100 @@
 # TODO
 
+## Contact details: show the 1:1 person in the participant card (2026-12-22)
+
+The participant card used to list members only for groups; a 1:1 showed just
+"1 other person" and Add people. It now lists the person too, like Google
+Messages: avatar, name (saved contact name, otherwise the conversation title)
+and phone number; only extra group members keep the remove control.
+
+Tests: `ContactDetailsWiringTest` and the "participant card lists the person"
+check in `scripts/test-contact-details.sh`; verified in apksim
+(`screenshots/issue669/gm-person-card.png`).
+
+## In-chat Google Messages-style search (2026-12-22)
+
+The chat now opens the same GM-style search overlay as the 1:1 contact details
+page, from the new top-bar Search icon and the overflow menu's Search item.
+It replaces the old text-only top-bar search. Results are scoped to the open
+chat, tapping a message result jumps to that message in the chat, and home-list
+search handoff highlighting still works.
+
+Tests: updated `ConversationSearchTest` and `scripts/test-in-chat-search.sh`;
+verified in apksim (`screenshots/issue669/chat-search-gm.png`,
+`chat-search-query.png`).
+
+## 1:1 contact details: Google Messages-style search (2026-12-22)
+
+The 1:1 contact details action row now has a third **Search** action next to
+Call and Contact. It opens a GM-style conversation search overlay:
+
+- A white pill search field ("Search in chat") on the `surfaceContainer`
+  background, with back/close controls and a caret/placeholder gap so the hint
+  text stays fully legible while the field is focused. The dialog lays out
+  edge-to-edge with status/navigation/IME padding, so the field and category
+  chips stay on screen above the keyboard.
+- A horizontally scrolling row of outlined category chips with 18 dp icons —
+  **Starred, Images, Videos, Sound, Places, Links** — selected via tonal
+  `secondaryContainer` fill; icon tint matches the chip label colour. Location search decodes `geo:lat,lng?q=Place` and Maps `q=`
+  labels, so typing a place name (e.g. "MG Road") finds the shared location,
+  and the Places result shows the place name instead of the raw URI.
+- Images/Videos show the existing 3-column tiles, Sound shows the existing
+  waveform rows, Links/Places filter messages by URL/map links, Starred lists
+  bookmarked messages; typing searches this conversation's messages with the
+  match highlighted. Locked messages never surface; Hide links hides URL hits.
+- Selecting a category puts a removable chip inside the search pill, matching
+  GM's category-filter search bar; tapping a message result returns to the chat.
+
+Tests: `ConversationSearchTest` and `scripts/test-contact-search-gm.sh`;
+verified in apksim (`screenshots/issue669/contact-search-gm.png`,
+`contact-search-images.png`, `contact-search-query.png`). The incorrect home
+search changes were reverted.
+
+## #669: per-contact attachment gallery (2026-12-22)
+
+The contact details page shows shared media in the Google Messages style — a
+**Media** card with a count, chevron and horizontal preview strip. Tapping the
+header opens a full-screen **Media** browser with Sound / Images / Videos tabs.
+Designed first in FigCraft CLI
+(`~/Documents/ArtCraft/Agents/FigCraft/messages-gallery/MessagesGallery.figcraft`).
+
+- `ConversationAttachment` + `Repository.conversationAttachments` list
+  non-deleted, **unlocked** `image`, `video` and `audio` rows with a media URI,
+  newest first; plain text, contact cards and locked media stay out.
+- `ContactImagesCard` matches GM's Details page: rounded card, Media header
+  with count + chevron, and a lazy horizontal strip of the newest photos **and
+  videos** (newest first, video tiles with play badge). Photos open
+  `ImagePreview`; the header opens the full Media browser. A video/audio-only
+  chat gets the matching summary row instead.
+- The Media browser page is Material 3 Expressive: tonal `surfaceContainer`
+  background, a single-row `TopAppBar` with a plain back arrow and regular
+  `Media` title aligned as in the reference, trailing circular tonal Search
+  action, and three full-pill tabs (Video / Photos / Audio)
+  with filled/outlined icons, bold active labels, spring press-scale and
+  animated selected fill. Photos and Videos are a 2-column grid of 24 dp rounded
+  tiles with spring press-scale; Audio uses compact waveform rows and tonal
+  empty-state circles. The Media browser opens on the **Video** tab by default
+  when a chat has videos (then Photos, then Audio). Trailing circular tonal
+  **Search** action opens the conversation search; tab pills are 42 dp inside a 48 dp touch target with
+  20 dp filled/outlined icons and spring selected/press scaling. Tapping a
+  photo/video closes the browser/search dialog before opening the viewer so
+  stacked Dialog windows cannot leave the preview hidden behind the browser;
+  closing the viewer reopens the Media browser on the same tab. The extra
+  top-bar Search icons on chat/Media were removed (search stays in the overflow
+  menu, contact details action and search screen). Image/video Save downloads
+  were verified from the Media preview on the Android emulator. Tab changes slide/fade the content (`AnimatedContent`),
+  respecting reduce motion. The whole media section is hidden while `mmsEnabled`
+  is off.
+- Restored the Media browser title string and kept tab labels and per-tab empty
+  strings in all 14 locales. Updated `ContactGalleryTest`, previews and
+  `scripts/test-669-contact-gallery.sh` (locked photo hidden; Media browser tab
+  switching; section hidden with MMS disabled).
+
+Verified in apksim (images via FileProvider content URIs): Images card matches
+the GM reference, Media browser opens, locked media excluded, MMS-off hides the
+section. Screens: `screenshots/issue669/gm-card-applied.png` and
+`gm-media-browser.png`.
+
 ## Empty-inbox illustration flashed for a moment on every launch (2026-12-22)
 
 After #664 added the empty-list prompt, a launch with saved conversations

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# In-chat search (overflow menu -> Search): the query matches only the open
-# conversation, the newest hit is focused, and the previous/next buttons walk
-# the matches (the same flash highlight as the home-list handoff is reused).
+# In-chat search (Search icon or overflow -> Search): opens the same
+# Google Messages-style overlay as the 1:1 contact details search — rounded
+# "Search in chat" pill, category grid, and message results scoped to the open
+# conversation. Tapping a result returns to the chat at that message.
 source "$(dirname "$0")/env.sh"
 
 KW="koala$(date +%s)"
@@ -36,45 +37,41 @@ for i in $(seq 22 30); do
     sql "INSERT INTO messages(conversation_id,body,timestamp,is_me,status,media_type) SELECT id,'filler-$i',$((TS + i * 60000)),0,'received','text' FROM conversations WHERE address='$NUM';"
 done
 
-info "Open the chat and start search from the overflow menu"
+info "Open the chat and start GM-style search"
 adb_ shell am force-stop "$PKG"; sleep 1
 adb_ shell am start -n "$ACT" --es open_conversation_address "$NUM" >/dev/null 2>&1; sleep 4
-if ! tap_text "More options" >/dev/null 2>&1; then bad "no overflow menu"; exit 1; fi
-sleep 1
-if ! tap_text "Search" >/dev/null 2>&1; then bad "no Search menu item"; exit 1; fi
+if ! tap_text "Search" >/dev/null 2>&1; then
+    # Fall back to the overflow menu item if the icon is off screen.
+    tap_text "More options" >/dev/null 2>&1 || true
+    sleep 1
+    if ! tap_text "Search" >/dev/null 2>&1; then bad "no Search control"; exit 1; fi
+fi
 sleep 2
 dump_ui >/dev/null 2>&1
-if ui_has "Search in chat"; then ok "search bar opened"; else bad "search bar missing"; fi
+if ui_has "Search in chat"; then ok "GM-search pill opened"; else bad "search screen missing"; fi
+if ui_has "Starred" && ui_has "Images" && ui_has "Videos" && ui_has "Sound" && ui_has "Places" && ui_has "Links"; then
+    ok "category grid is shown in chat search"
+else
+    bad "category grid missing in chat search"
+fi
 
-info "Type the keyword: the newest hit is focused"
+info "Typing the keyword lists both matching messages in this chat"
 type_text "$KW" >/dev/null 2>&1
 sleep 3
 dump_ui >/dev/null 2>&1
-COUNTER=$(grep -o 'text="[0-9]* of [0-9]*"' "$TMP/ui.decoded.xml" | head -1 | sed -E 's/text="//; s/"//')
-if [ "$COUNTER" = "2 of 2" ]; then ok "counter starts at the newest hit ($COUNTER)"; else bad "counter expected '2 of 2', got '$COUNTER'"; fi
-if ui_has "second $KW hit"; then ok "newest hit scrolled into view"; else bad "newest hit not visible"; fi
+if ui_has "first $KW hit"; then ok "older hit is listed"; else bad "older hit missing"; fi
+if ui_has "second $KW hit"; then ok "newer hit is listed"; else bad "newer hit missing"; fi
 
-info "Previous walks to the older hit"
-tap_text "Previous match" >/dev/null 2>&1
+info "Tapping a result returns to the chat"
+tap_text "second $KW hit" >/dev/null 2>&1 || true
 sleep 2
 dump_ui >/dev/null 2>&1
-COUNTER=$(grep -o 'text="[0-9]* of [0-9]*"' "$TMP/ui.decoded.xml" | head -1 | sed -E 's/text="//; s/"//')
-if [ "$COUNTER" = "1 of 2" ]; then ok "counter moved to the older hit ($COUNTER)"; else bad "counter expected '1 of 2', got '$COUNTER'"; fi
-if ui_has "first $KW hit"; then ok "older hit scrolled into view"; else bad "older hit not visible"; fi
-
-info "Next walks back to the newer hit"
-tap_text "Next match" >/dev/null 2>&1
-sleep 2
-dump_ui >/dev/null 2>&1
-COUNTER=$(grep -o 'text="[0-9]* of [0-9]*"' "$TMP/ui.decoded.xml" | head -1 | sed -E 's/text="//; s/"//')
-if [ "$COUNTER" = "2 of 2" ]; then ok "counter returned to the newer hit ($COUNTER)"; else bad "counter expected '2 of 2', got '$COUNTER'"; fi
-if ui_has "second $KW hit"; then ok "newer hit scrolled into view"; else bad "newer hit not visible"; fi
-
-info "Close search"
-tap_text "Close search" >/dev/null 2>&1
-sleep 2
-dump_ui >/dev/null 2>&1
-if ui_has "Search in chat"; then bad "search bar still open"; else ok "search bar closed"; fi
+if ui_has "Search in chat"; then
+    bad "search overlay still open after tapping a result"
+else
+    ok "search overlay closed"
+fi
+if ui_has "second $KW hit"; then ok "chat shows the tapped message"; else bad "chat did not land on the tapped message"; fi
 
 echo ""
 info "Results: $PASS passed, $FAIL failed"
