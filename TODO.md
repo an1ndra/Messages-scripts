@@ -1,5 +1,30 @@
 # TODO
 
+## #664: chat bubbles stack from the bottom and empty lists say so (2026-12-22)
+
+A #664 suggestion compared two things with Google Messages: a short chat's
+messages started at the top of the transcript, and an inbox or Archived folder
+with nothing in it was just blank.
+
+- Both chat lists now use `Arrangement.spacedBy(…, Alignment.Bottom)`, so a
+  conversation shorter than the viewport sits directly above the composer and
+  grows upward, the way Google Messages does. Long chats keep their existing
+  scroll-to-bottom follow, search-hit scrolling and zoom anchoring.
+- A home list or Archived folder with no rows now shows the shared
+  `EmptyFolder` layout with Google Messages' wording: "Once you start a new
+  conversation, you’ll see it listed here" / "Archived conversations appear
+  here". Both the redesigned and legacy screens have the branch; the search
+  empty states are unchanged.
+
+Tests: `GmChatParityTest` (bottom arrangement wiring, empty-state branch and
+wiring, all 14 locales define both strings) in `testDebugUnitTest`.
+`scripts/test-664-gm-parity.sh` seeds a one-message chat, measures the bubble
+against the composer from a uiautomator dump, then empties the OTP category and
+Archive through a backed-up app database and asserts both prompts before
+restoring it. Also verified in apksim (`--instance gm664`, fresh app): the
+empty inbox shows the prompt at the centre, a one-message chat's bubble sits at
+`y=2032..2095` above the `y=2243` composer, and Archived shows its own prompt.
+
 ## M3 Expressive components: motion scheme, emphasized type, floating selection toolbar (2026-12-16)
 
 Branch `feat/m3-expressive-components` (app worktree `.worktrees/m3-expressive`, based on
@@ -80,6 +105,7 @@ would sit in a Latin-1 read.
 - Regression: `scripts/test-mms-polish.sh` (not runnable on the current
   minimal Android 11 AVD, which has no telephony provider database).
 
+||||||| parent of 0b18233 (test(#664): cover bottom-anchored chats and empty-list prompts)
 ## #641: the download notice never ended when the transfer never reported (2026-12-08)
 
 Reported on 1.0.34 from F-Droid: "Downloading message" notices kept appearing and
