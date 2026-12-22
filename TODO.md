@@ -13,10 +13,8 @@ with nothing in it was just blank.
 - A home list or Archived folder with no rows now shows the shared
   `EmptyFolder` layout with Google Messages' wording: "Once you start a new
   conversation, you’ll see it listed here" / "Archived conversations appear
-  here", plus a stroked line-art illustration (`ic_empty_conversations`) of
-  speech bubbles and a person, tinted with the theme primary. Both the
-  redesigned and legacy screens have the branch; the search empty states are
-  unchanged.
+  here". Both the redesigned and legacy screens have the branch; the search
+  empty states are unchanged.
 
 Tests: `GmChatParityTest` (bottom arrangement wiring, empty-state branch and
 wiring, all 14 locales define both strings) in `testDebugUnitTest`.
