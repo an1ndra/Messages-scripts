@@ -13,8 +13,10 @@ with nothing in it was just blank.
 - A home list or Archived folder with no rows now shows the shared
   `EmptyFolder` layout with Google Messages' wording: "Once you start a new
   conversation, you’ll see it listed here" / "Archived conversations appear
-  here". Both the redesigned and legacy screens have the branch; the search
-  empty states are unchanged.
+  here", plus our own single-colour line-art illustration of a person using a
+  smartphone with speech bubbles, converted from `Group.svg` (216×298dp,
+  tinted with the theme primary). Both the redesigned and legacy screens have
+  the branch; the search empty states are unchanged.
 
 Tests: `GmChatParityTest` (bottom arrangement wiring, empty-state branch and
 wiring, all 14 locales define both strings) in `testDebugUnitTest`.
@@ -24,6 +26,7 @@ Archive through a backed-up app database and asserts both prompts before
 restoring it. Also verified in apksim (`--instance gm664`, fresh app): the
 empty inbox shows the prompt at the centre, a one-message chat's bubble sits at
 `y=2032..2095` above the `y=2243` composer, and Archived shows its own prompt.
+The illustration was checked in apksim in light, dark, AMOLED and dynamic modes.
 
 ## M3 Expressive components: motion scheme, emphasized type, floating selection toolbar (2026-12-16)
 
