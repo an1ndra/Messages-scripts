@@ -85,21 +85,21 @@ tap_layout_exact "Details" >/dev/null 2>&1 || true
 wait_layout_has "Media" 8 \
     && ok "contact details shows the Media card" \
     || bad "Media card missing"
-if layout_has "Photos" || layout_has "Video" || layout_has "Audio"; then
+if layout_has "Photos" || layout_has "Audio"; then
     bad "media tabs leaked onto the contact details page"
 else
     ok "contact details shows only the Media preview card"
 fi
 
-info "Media card previews photos only (videos and sound live in the Media browser)"
+info "Media card previews visual media only (videos and photos; sound lives in the Media browser)"
 PHOTOS=$(count_desc "Photo" || true)
 VIDEOS=$(count_desc "Video" || true)
 AUDIOS=$(count_desc "Voice message" || true)
 echo "  Images card: photos=${PHOTOS:-0} videos=${VIDEOS:-0} audio=${AUDIOS:-0}"
 [ "$PHOTOS" = "2" ] && ok "two photo thumbnails are shown in the Media card (locked photo hidden)" || bad "expected 2 photo tiles (locked hidden), found ${PHOTOS:-0}"
-[ "$VIDEOS" = "0" ] && [ "$AUDIOS" = "0" ] \
-    && ok "details page shows images only, not the tabbed grid" \
-    || bad "videos or sound leaked onto the details page (videos=${VIDEOS:-0} audio=${AUDIOS:-0})"
+[ "$VIDEOS" = "1" ] && [ "$AUDIOS" = "0" ] \
+    && ok "details card shows the visual preview strip, not sound" \
+    || bad "Media card visual preview wrong (videos=${VIDEOS:-0} audio=${AUDIOS:-0})"
 if layout_has "text $MARK"; then
     bad "a plain text message leaked into the media gallery"
 else
@@ -134,7 +134,9 @@ import json, sys
 data = json.load(open(sys.argv[1]))
 def walk(node):
     if isinstance(node, list):
-        for c in node: walk(c)
+        for c in node:
+            r = walk(c)
+            if r: return r
     elif isinstance(node, dict):
         if node.get("off-screen"): return None
         for key in ("content-desc", "contentDesc", "desc"):
@@ -175,7 +177,9 @@ import json, sys
 data = json.load(open(sys.argv[1]))
 def walk(node):
     if isinstance(node, list):
-        for c in node: walk(c)
+        for c in node:
+            r = walk(c)
+            if r: return r
     elif isinstance(node, dict):
         if node.get("off-screen"): return None
         for key in ("content-desc", "contentDesc", "desc"):

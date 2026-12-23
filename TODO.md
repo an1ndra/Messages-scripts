@@ -1,5 +1,32 @@
 # TODO
 
+## Date-grouped Media browser and default durations (2026-12-23)
+
+The contact Media browser now groups Video, Photos and Audio by local day
+(newest first) with plain left-aligned sticky headers: Today, Yesterday, full
+month/day for the current year, and a year-bearing label for older media (2024
+and earlier).
+
+- Video and Photos use 2-column rounded-square cards. Video cards carry a
+  bottom-left date pill and a bottom-right duration pill; Photos cards carry a
+  bottom-left time pill that follows the device 12/24-hour setting. Audio keeps
+  the source-MMS title-less 56 dp waveform rows with full durations shown by
+  default.
+- The Media top bar, content surface and sticky date headers all use
+  `colorScheme.background`, so dark, AMOLED and dynamic themes stay uniform.
+- `VoicePlayback.measureDuration` and `VideoThumbnail.durationMs` now fall back
+  from `MediaMetadataRetriever` to `MediaExtractor`, then to the pure-Kotlin
+  `MediaDuration` parser (MP3/ID3, MP4/M4A `mvhd`, WAV) so durations render on
+  apksim/headless runners and vendor ROMs where the platform metadata APIs are
+  stubbed.
+- Tests: `MediaDurationTest`, expanded `ContactGalleryTest`, updated
+  `scripts/test-669-contact-gallery.sh`, and new
+  `scripts/test-media-picker-dates.sh` (22 checks: date/year grouping, sticky
+  headers, 12/24-hour badges, video/audio durations, video/photo viewers,
+  source-MMS audio rows, 2024 media). Verified in apksim dark mode:
+  `screenshots/attach-tray/media-video-durations-apksim.png` and
+  `screenshots/attach-tray/media-durations-apksim.png`.
+
 ## Attachment tray: tonal icon badges like the M3 Expressive reference (2026-12-23)
 
 The attach tray's six gray cards are replaced by standalone tonal icon badges
